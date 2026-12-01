@@ -1,0 +1,17 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Değnek -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M4,21 L2.5,19.5 L15,7 L16.5,8.5 Z" />
+    <!-- Büyük yıldız -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M18,2 L19,5 L22,6 L19,7 L18,10 L17,7 L14,6 L17,5 Z" />
+    <!-- Küçük yıldızlar -->
+    <path android:fillColor="#FFFFFF" android:pathData="M6,2 L6.6,3.4 L8,4 L6.6,4.6 L6,6 L5.4,4.6 L4,4 L5.4,3.4 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M20,14 L20.5,15.2 L21.7,15.7 L20.5,16.2 L20,17.4 L19.5,16.2 L18.3,15.7 L19.5,15.2 Z" />
+</vector>

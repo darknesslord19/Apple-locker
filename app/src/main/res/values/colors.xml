@@ -2,8 +2,13 @@
 <resources>
     <color name="primary">#0F9D58</color>
     <color name="primary_dark">#0B7A43</color>
-    <color name="background">#FAFAFA</color>
-    <color name="text_primary">#212121</color>
-    <color name="text_secondary">#757575</color>
+    <color name="primary_light">#E6F7ED</color>
+    <color name="accent">#1565C0</color>
+    <color name="background">#F3F5F4</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="text_primary">#1B1F1C</color>
+    <color name="text_secondary">#6B7570</color>
+    <color name="divider">#E3E8E5</color>
     <color name="danger">#D32F2F</color>
+    <color name="danger_dark">#A52222</color>
 </resources>

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Cache Cleaner</string>
+    <string name="app_subtitle">Uygulama önbelleklerini yönet</string>
     <string name="accessibility_service_description">Uygulamaların Depolama ekranını açıp "Önbelleği temizle" düğmesine otomatik basar.</string>
 
     <string name="btn_clear_own_cache">Kendi önbelleğimi temizle (tam otomatik)</string>
@@ -22,4 +23,6 @@
     <string name="apps_section_title">Uygulamalar</string>
     <string name="btn_clear_one">Temizle</string>
     <string name="target_app_not_found">Uygulama bulunamadı</string>
+    <string name="error_loading_apps">Uygulama listesi okunurken bir sorun oldu, tekrar deneniyor</string>
+    <string name="error_generic">Bir sorun oluştu</string>
 </resources>

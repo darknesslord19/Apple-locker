@@ -51,7 +51,12 @@ class MainActivity : AppCompatActivity(), CleanupQueue.Listener {
     }
 
     private fun loadApps() {
-        val apps = CacheScanner.getAppCacheInfos(this).toMutableList()
+        val apps = try {
+            CacheScanner.getAppCacheInfos(this).toMutableList()
+        } catch (e: Exception) {
+            Toast.makeText(this, getString(R.string.error_loading_apps), Toast.LENGTH_LONG).show()
+            mutableListOf()
+        }
         adapter = AppCacheAdapter(
             apps = apps,
             onSelectedChanged = { _, _ -> /* seçim durumu AppCacheInfo içinde tutuluyor */ },
@@ -61,14 +66,18 @@ class MainActivity : AppCompatActivity(), CleanupQueue.Listener {
     }
 
     private fun clearOwnCache() {
-        val sizeBefore = folderSize(cacheDir) + folderSize(externalCacheDir)
-        cacheDir.deleteRecursively()
-        externalCacheDir?.deleteRecursively()
-        Toast.makeText(
-            this,
-            getString(R.string.own_cache_cleared_format, CacheScanner.formatBytes(sizeBefore)),
-            Toast.LENGTH_SHORT
-        ).show()
+        try {
+            val sizeBefore = folderSize(cacheDir) + folderSize(externalCacheDir)
+            cacheDir.deleteRecursively()
+            externalCacheDir?.deleteRecursively()
+            Toast.makeText(
+                this,
+                getString(R.string.own_cache_cleared_format, CacheScanner.formatBytes(sizeBefore)),
+                Toast.LENGTH_SHORT
+            ).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, getString(R.string.error_generic), Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun folderSize(dir: java.io.File?): Long {
@@ -77,26 +86,35 @@ class MainActivity : AppCompatActivity(), CleanupQueue.Listener {
     }
 
     private fun openAppStorageSettings(app: AppCacheInfo) {
-        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.fromParts("package", app.packageName, null)
+        try {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", app.packageName, null)
+            }
+            startActivity(intent)
+        } catch (e: Exception) {
+            Toast.makeText(this, getString(R.string.error_generic), Toast.LENGTH_SHORT).show()
         }
-        startActivity(intent)
     }
 
     private fun startCleanAll() {
-        if (!isAccessibilityServiceEnabled()) {
-            Toast.makeText(this, getString(R.string.accessibility_not_enabled), Toast.LENGTH_LONG).show()
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            return
-        }
+        if (!::adapter.isInitialized) return
+        try {
+            if (!isAccessibilityServiceEnabled()) {
+                Toast.makeText(this, getString(R.string.accessibility_not_enabled), Toast.LENGTH_LONG).show()
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                return
+            }
 
-        val selectedPackages = adapter.getApps().filter { it.selected }.map { it.packageName }
-        if (selectedPackages.isEmpty()) {
-            Toast.makeText(this, getString(R.string.no_apps_selected), Toast.LENGTH_SHORT).show()
-            return
-        }
+            val selectedPackages = adapter.getApps().filter { it.selected }.map { it.packageName }
+            if (selectedPackages.isEmpty()) {
+                Toast.makeText(this, getString(R.string.no_apps_selected), Toast.LENGTH_SHORT).show()
+                return
+            }
 
-        CleanupQueue.start(this, selectedPackages)
+            CleanupQueue.start(this, selectedPackages)
+        } catch (e: Exception) {
+            Toast.makeText(this, getString(R.string.error_generic), Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun isAccessibilityServiceEnabled(): Boolean {

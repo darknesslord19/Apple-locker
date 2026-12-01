@@ -58,29 +58,51 @@ object CacheScanner {
         return resolved
             .filter { it.activityInfo.packageName != context.packageName }
             .distinctBy { it.activityInfo.packageName }
-            .map { resolveInfo ->
-                val pkg = resolveInfo.activityInfo.packageName
-                val cacheBytes = if (storageStatsManager != null) {
-                    try {
-                        val stats = storageStatsManager.queryStatsForPackage(
-                            StorageManager.UUID_DEFAULT,
-                            pkg,
-                            Process.myUserHandle()
-                        )
-                        stats.cacheBytes
-                    } catch (e: Exception) {
+            .mapNotNull { resolveInfo ->
+                // Bazı uygulamaların ikon/isim kaynakları bozuk olabilir
+                // (özellikle sistem uygulamaları ya da bazı OEM paketleri).
+                // Tek bir bozuk uygulama yüzünden TÜM listenin patlamaması
+                // için her satırı kendi try/catch'i içinde okuyoruz; sorunlu
+                // olanı sessizce atlıyoruz.
+                try {
+                    val pkg = resolveInfo.activityInfo.packageName
+
+                    val cacheBytes = if (storageStatsManager != null) {
+                        try {
+                            val stats = storageStatsManager.queryStatsForPackage(
+                                StorageManager.UUID_DEFAULT,
+                                pkg,
+                                Process.myUserHandle()
+                            )
+                            stats.cacheBytes
+                        } catch (e: Exception) {
+                            null
+                        }
+                    } else {
                         null
                     }
-                } else {
+
+                    val label = try {
+                        resolveInfo.loadLabel(pm).toString()
+                    } catch (e: Exception) {
+                        pkg
+                    }
+
+                    val icon = try {
+                        resolveInfo.loadIcon(pm)
+                    } catch (e: Exception) {
+                        null
+                    } ?: pm.defaultActivityIcon
+
+                    AppCacheInfo(
+                        packageName = pkg,
+                        label = label,
+                        icon = icon,
+                        cacheBytes = cacheBytes
+                    )
+                } catch (e: Exception) {
                     null
                 }
-
-                AppCacheInfo(
-                    packageName = pkg,
-                    label = resolveInfo.loadLabel(pm).toString(),
-                    icon = resolveInfo.loadIcon(pm),
-                    cacheBytes = cacheBytes
-                )
             }
             .sortedWith(
                 compareByDescending<AppCacheInfo> { it.cacheBytes ?: -1L }

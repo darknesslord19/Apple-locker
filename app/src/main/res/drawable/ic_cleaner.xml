@@ -3,16 +3,25 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#0F9D58" android:pathData="M0,0h108v108h-108z" />
+    <!-- Arka plan: yuvarlak degrade hissi veren iki ton -->
+    <path android:fillColor="#0B7A43" android:pathData="M0,0h108v108h-108z" />
+    <path
+        android:fillColor="#13B562"
+        android:pathData="M54,54 m-40,0 a40,40 0 1,0 80,0 a40,40 0 1,0 -80,0" />
+
+    <!-- Süpürge sapı -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M54,24 a30,30 0 1 0 0.1,0 z M54,34 a20,20 0 1 1 -0.1,0 z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M48,48 h12v12h-12z" />
-    <path android:fillColor="#0F9D58" android:pathData="M51,51 h6v6h-6z" />
+        android:pathData="M66,26 L74,34 L48,60 L40,52 Z" />
+    <!-- Süpürge başı -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M70,66 l6,6 l-6,6 l-6,-6 z" />
+        android:pathData="M30,56 L48,74 L40,82 L22,82 L22,64 Z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M32,70 l6,6 l-6,6 l-6,-6 z" />
+        android:fillColor="#0B7A43"
+        android:pathData="M30,56 L48,74 L44,78 L26,60 Z" />
+
+    <!-- Parıltı yıldızları -->
+    <path android:fillColor="#FFFFFF" android:pathData="M78,66 L80,72 L86,74 L80,76 L78,82 L76,76 L70,74 L76,72 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M82,40 L83.2,43.4 L86.6,44.6 L83.2,45.8 L82,49.2 L80.8,45.8 L77.4,44.6 L80.8,43.4 Z" />
 </vector>

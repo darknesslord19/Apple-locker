@@ -30,20 +30,34 @@ class CacheClearAccessibilityService : AccessibilityService() {
     private var timeoutRunnable: Runnable? = null
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (!CleanupQueue.isActive) return
-        val root = rootInActiveWindow ?: return
+        // Bu servis App Locker ile AYNI süreçte çalışır: burada yakalanmayan
+        // bir hata tüm uygulamayı kapatır. Bu yüzden tamamını koruyoruz.
+        try {
+            if (!CleanupQueue.isActive) return
+            val root = rootInActiveWindow ?: return
 
-        scheduleTimeoutCheck()
+            scheduleTimeoutCheck()
 
-        val target = findClearCacheNode(root) ?: return
-        target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-        CleanupQueue.registerClick()
+            val target = findClearCacheNode(root) ?: return
+            target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            CleanupQueue.registerClick()
 
-        // Genelde 1-2 tık yeterli: (gerekirse) "Depolama ve önbellek" satırına
-        // gir, sonra gerçek "Önbelleği temizle" düğmesine bas. İkinci tıktan
-        // sonra bir sonraki uygulamaya geçiyoruz.
-        if (CleanupQueue.clicksForCurrent >= 2) {
-            handler.postDelayed({ CleanupQueue.advance(this) }, 500)
+            // Genelde 1-2 tık yeterli: (gerekirse) "Depolama ve önbellek"
+            // satırına gir, sonra gerçek "Önbelleği temizle" düğmesine bas.
+            // İkinci tıktan sonra bir sonraki uygulamaya geçiyoruz.
+            if (CleanupQueue.clicksForCurrent >= 2) {
+                handler.postDelayed({ safeAdvance() }, 500)
+            }
+        } catch (e: Exception) {
+            safeAdvance()
+        }
+    }
+
+    private fun safeAdvance() {
+        try {
+            if (CleanupQueue.isActive) CleanupQueue.advance(this)
+        } catch (e: Exception) {
+            CleanupQueue.cancel()
         }
     }
 
@@ -52,7 +66,7 @@ class CacheClearAccessibilityService : AccessibilityService() {
         timeoutRunnable?.let { handler.removeCallbacks(it) }
         val runnable = Runnable {
             if (CleanupQueue.isActive && CleanupQueue.elapsedMsForCurrent() > 4500) {
-                CleanupQueue.advance(this)
+                safeAdvance()
             }
         }
         timeoutRunnable = runnable
