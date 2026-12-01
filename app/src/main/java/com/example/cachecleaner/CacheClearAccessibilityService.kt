@@ -77,7 +77,12 @@ class CacheClearAccessibilityService : AccessibilityService() {
         if (depth > 40) return null // sonsuz/aşırı derin ağaçlara karşı güvenlik
 
         val text = (node.text?.toString() ?: node.contentDescription?.toString())?.lowercase()
-        if (text != null && (text.contains("cache") || text.contains("önbellek"))) {
+        // DİKKAT: "önbellek" kelimesinin tam hali yerine "önbelle" KÖKÜNÜ ara.
+        // Türkçe arayüzde düğme genelde "Önbelleği temizle" yazar - çekim eki
+        // yüzünden "önbelleği" metni "önbellek" dizgisini İÇERMEZ (son harfler
+        // "ek" değil "eği"), bu yüzden tam kelime araması hiçbir zaman eşleşmiyordu
+        // ve her uygulama hiçbir tıklama yapılmadan zaman aşımıyla atlanıyordu.
+        if (text != null && (text.contains("cache") || text.contains("önbelle"))) {
             findClickableSelfOrAncestor(node)?.let { return it }
         }
 
