@@ -41,39 +41,6 @@
             android:showOnLockScreen="true"
             android:theme="@style/Theme.AppLocker.NoActionBar" />
 
-        <!--
-          Gerçekten çalışan, GERÇEKTEN not tutan bir Not Defteri ekranı.
-          Dashboard'dan bir uygulamaya (ör. WhatsApp) atandığında, bu ekranın
-          kendi başına ikinci bir launcher ikonu (NotesDisguiseAlias) devreye
-          girer. Kullanıcı o ikona basar, PIN'i not alanına yazıp "Kaydet"e
-          basarsa atanmış uygulama açılır; yanlış/boş girişte gerçek bir not
-          defteri gibi davranmaya devam eder.
-        -->
-        <activity
-            android:name=".NotesDisguiseActivity"
-            android:exported="false"
-            android:label="@string/notes_label" />
-
-        <!--
-          İkinci launcher ikonu: "Not Defteri". Başlangıçta KAPALIDIR
-          (enabled="false"); kullanıcı Dashboard'dan bir uygulamaya bu simgeyi
-          atadığında DisguiseManager.enableNotesDisguise() ile çalışma anında
-          açılır. Başka bir uygulamanın APK'sı veya ikonu DEĞİŞTİRİLMEZ; bu,
-          App Locker'ın kendi ikinci ikonudur.
-        -->
-        <activity-alias
-            android:name=".NotesDisguiseAlias"
-            android:targetActivity=".NotesDisguiseActivity"
-            android:exported="true"
-            android:enabled="false"
-            android:icon="@drawable/ic_notes"
-            android:label="@string/notes_label">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
         <service
             android:name=".AppLockAccessibilityService"
             android:exported="true"

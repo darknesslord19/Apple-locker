@@ -81,19 +81,46 @@ class PrefsManager(context: Context) {
         setLockedPackages(current)
     }
 
-    // ---------- Not Defteri gizli simgesi -> hangi uygulamayı açacak ----------
-    // null ise Not Defteri simgesi henüz hiçbir uygulamaya atanmamış demektir.
-    fun getNotesDisguiseTarget(): String? = prefs.getString(KEY_NOTES_DISGUISE_TARGET, null)
+    // ---------- Hangi kilitli uygulama hangi uygulamaya YÖNLENDİRİLECEK ----------
+    // Örn. WhatsApp kilitliyse ve yönlendirme hedefi "Not Defteri" olarak
+    // ayarlandıysa, WhatsApp'ın simgesine basan biri doğrudan (PIN sormadan)
+    // Not Defteri'ne yönlendirilir. Harita "lockedPkg|redirectPkg;..." biçiminde
+    // tek bir şifreli string olarak saklanır (EncryptedSharedPreferences haritayı
+    // doğrudan desteklemiyor).
+    fun getRedirectMap(): Map<String, String> {
+        val raw = prefs.getString(KEY_REDIRECT_MAP, "") ?: ""
+        if (raw.isEmpty()) return emptyMap()
+        return raw.split(";")
+            .mapNotNull { entry ->
+                val parts = entry.split("|")
+                if (parts.size == 2 && parts[0].isNotEmpty() && parts[1].isNotEmpty()) {
+                    parts[0] to parts[1]
+                } else null
+            }
+            .toMap()
+    }
 
-    fun setNotesDisguiseTarget(packageName: String?) {
-        prefs.edit().putString(KEY_NOTES_DISGUISE_TARGET, packageName).apply()
+    fun getRedirectFor(lockedPackage: String): String? = getRedirectMap()[lockedPackage]
+
+    /** redirectPackage null ise bu uygulama için yönlendirme kaldırılır (PIN kilidine döner). */
+    fun setRedirectFor(lockedPackage: String, redirectPackage: String?) {
+        val updated = getRedirectMap().toMutableMap()
+        if (redirectPackage == null) {
+            updated.remove(lockedPackage)
+        } else {
+            updated[lockedPackage] = redirectPackage
+        }
+        val serialized = updated.entries.joinToString(";") { "${it.key}|${it.value}" }
+        prefs.edit().putString(KEY_REDIRECT_MAP, serialized).apply()
     }
 
     // ---------- Oturum içi "açık kalma" süresi ----------
-    // Doğru PIN girilince bir uygulama birkaç saniye/dakika tekrar sormadan açılabilsin diye.
-    private val unlockedUntil = HashMap<String, Long>()
-
-    fun markUnlockedFor(packageName: String, durationMs: Long = 3000L) {
+    // Doğru PIN girilince, ya da Dashboard'dan "Gerçek uygulamayı aç" denince,
+    // bir uygulama birkaç saniye tekrar yakalanmadan (kilit/yönlendirme olmadan)
+    // açılabilsin diye. Uygulama süreci boyunca paylaşılan TEK bir haritadır
+    // (her PrefsManager örneği kendi haritasını tutarsa Activity ile
+    // AccessibilityService birbirini GÖREMEZ).
+    fun markUnlockedFor(packageName: String, durationMs: Long = 5000L) {
         unlockedUntil[packageName] = System.currentTimeMillis() + durationMs
     }
 
@@ -109,7 +136,10 @@ class PrefsManager(context: Context) {
         private const val KEY_SECRET_SALT = "secret_salt"
         private const val KEY_SECRET_HASH = "secret_hash"
         private const val KEY_LOCKED_PACKAGES = "locked_packages"
-        private const val KEY_NOTES_DISGUISE_TARGET = "notes_disguise_target"
+        private const val KEY_REDIRECT_MAP = "redirect_map"
+
+        // Süreç genelinde paylaşılan, şifrelenmemiş (hassas olmayan) geçici durum.
+        private val unlockedUntil = HashMap<String, Long>()
 
         private fun randomSalt(): String {
             val bytes = ByteArray(16)

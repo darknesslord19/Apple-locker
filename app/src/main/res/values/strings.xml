@@ -24,21 +24,17 @@
     <string name="btn_unlock">Aç</string>
     <string name="btn_cancel">Vazgeç</string>
     <string name="wrong_pin">Yanlış PIN</string>
-
-    <string name="notes_label">Not Defteri</string>
-    <string name="notes_title">Notlarım</string>
-    <string name="notes_hint">Not yaz…</string>
-    <string name="notes_save">Kaydet</string>
-    <string name="note_saved">Not kaydedildi</string>
     <string name="target_app_not_found">Hedef uygulama bulunamadı</string>
 
-    <string name="btn_assign_disguise">Not Defteri simgesi ata</string>
-    <string name="btn_remove_disguise">Not Defteri simgesini kaldır</string>
-    <string name="disguise_assigned_format">\"%1$s\" artık Not Defteri simgesiyle açılıyor</string>
-    <string name="disguise_removed">Not Defteri simgesi kaldırıldı</string>
-    <string name="disguise_already_assigned_format">Not Defteri simgesi şu anda \"%1$s\" uygulamasına atanmış. Değiştirmek istiyor musun?</string>
-    <string name="yes">Evet</string>
-    <string name="no">Hayır</string>
+    <!-- Yönlendirme sistemi: bir uygulamanın simgesine basınca yerine başka
+         bir uygulamanın (yüklü, gerçek uygulamalardan seçilen) açılması. -->
+    <string name="btn_open_real">Gerçek uygulamayı aç</string>
+    <string name="redirect_option_none">Yönlendirme yok (PIN sor)</string>
+    <string name="redirect_none_set">Yönlendirme: yok — dokun ve seç</string>
+    <string name="redirect_to_format">Yönlendirme: %1$s — değiştirmek için dokun</string>
+    <string name="pick_redirect_title_format">\"%1$s\" simgesine basınca hangisi açılsın?</string>
+    <string name="redirect_cleared">Yönlendirme kaldırıldı, artık PIN sorulacak</string>
+    <string name="redirect_set_format">\"%1$s\"e basınca artık \"%2$s\" açılacak</string>
 
     <string name="btn_clear_cache">Önbelleği temizle</string>
     <string name="btn_clear_own_cache">App Locker\'ın kendi önbelleğini temizle (otomatik)</string>

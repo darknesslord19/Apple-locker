@@ -7,5 +7,7 @@ data class AppInfo(
     val label: String,
     val icon: Drawable,
     var locked: Boolean,
-    var hasNotesDisguise: Boolean = false
+    /** Bu uygulamanın simgesine basınca yerine hangi uygulamanın açılacağı (null = yönlendirme yok, PIN kilidi geçerli). */
+    var redirectTargetPackage: String? = null,
+    var redirectTargetLabel: String? = null
 )

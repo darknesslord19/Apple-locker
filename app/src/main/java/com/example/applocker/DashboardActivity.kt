@@ -12,9 +12,14 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.applocker.databinding.ActivityDashboardBinding
 
 /**
- * Gerçek locker paneli: yüklü uygulamaları listeler, her biri için kilit aç/kapat
- * switch'i gösterir ve kullanıcıyı Erişilebilirlik ayarlarına yönlendiren bir buton
- * içerir (kilit ekranı overlay'inin çalışması için Accessibility servisi gerekir).
+ * Gerçek locker paneli: yüklü uygulamaları listeler, her biri için:
+ *  - kilit aç/kapat switch'i,
+ *  - "yönlendirme hedefi" seçimi (bu uygulamanın simgesine basınca PIN
+ *    sormadan hangi uygulamanın açılacağı),
+ *  - gerçek uygulamayı doğrudan açma (buradan, panelden, zaten
+ *    yetkilendirilmiş sayıldığın için),
+ *  - önbellek temizleme kısayolu
+ * sunar.
  */
 class DashboardActivity : AppCompatActivity() {
 
@@ -57,6 +62,12 @@ class DashboardActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Dashboard'a her dönüşte listeyi tazele (yönlendirme ataması değişmiş olabilir).
+        if (::adapter.isInitialized) loadApps()
+    }
+
     private fun folderSize(dir: java.io.File?): Long {
         if (dir == null || !dir.exists()) return 0L
         return dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
@@ -73,22 +84,28 @@ class DashboardActivity : AppCompatActivity() {
     private fun loadApps() {
         val pm = packageManager
         val lockedSet = prefs.getLockedPackages()
-        val disguiseTarget = prefs.getNotesDisguiseTarget()
+        val redirectMap = prefs.getRedirectMap()
 
         val launcherIntent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
         val resolved = pm.queryIntentActivities(launcherIntent, PackageManager.MATCH_DEFAULT_ONLY)
+
+        val labelsByPackage = resolved.associate {
+            it.activityInfo.packageName to it.loadLabel(pm).toString()
+        }
 
         val apps = resolved
             .filter { it.activityInfo.packageName != packageName } // kendi uygulamamızı listeleme
             .distinctBy { it.activityInfo.packageName }
             .map { resolveInfo ->
                 val pkg = resolveInfo.activityInfo.packageName
+                val redirectPkg = redirectMap[pkg]
                 AppInfo(
                     packageName = pkg,
                     label = resolveInfo.loadLabel(pm).toString(),
                     icon = resolveInfo.loadIcon(pm),
                     locked = pkg in lockedSet,
-                    hasNotesDisguise = pkg == disguiseTarget
+                    redirectTargetPackage = redirectPkg,
+                    redirectTargetLabel = redirectPkg?.let { labelsByPackage[it] ?: it }
                 )
             }
             .sortedBy { it.label.lowercase() }
@@ -97,10 +114,59 @@ class DashboardActivity : AppCompatActivity() {
         adapter = AppListAdapter(
             apps = apps,
             onToggle = { app, locked -> prefs.toggleLock(app.packageName, locked) },
-            onDisguiseClick = { app -> onDisguiseClicked(app) },
+            onRedirectClick = { app -> onRedirectClicked(app) },
+            onOpenRealClick = { app -> openRealApp(app) },
             onClearCacheClick = { app -> openAppStorageSettings(app) }
         )
         binding.recyclerApps.adapter = adapter
+    }
+
+    /**
+     * "Bu uygulamaya basınca yerine hangi uygulama açılsın?" seçimi.
+     * Listede, kendisi ve App Locker hariç tüm yüklü uygulamalar gösterilir;
+     * en üstte "Yönlendirme yok (PIN sor)" seçeneği vardır.
+     */
+    private fun onRedirectClicked(app: AppInfo) {
+        val pm = packageManager
+        val launcherIntent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
+        val candidates = pm.queryIntentActivities(launcherIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            .filter { it.activityInfo.packageName != packageName && it.activityInfo.packageName != app.packageName }
+            .distinctBy { it.activityInfo.packageName }
+            .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+            .sortedBy { it.second.lowercase() }
+
+        val noneOption = getString(R.string.redirect_option_none)
+        val labels = (listOf(noneOption) + candidates.map { it.second }).toTypedArray()
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.pick_redirect_title_format, app.label))
+            .setItems(labels) { _, which ->
+                if (which == 0) {
+                    prefs.setRedirectFor(app.packageName, null)
+                    Toast.makeText(this, getString(R.string.redirect_cleared), Toast.LENGTH_SHORT).show()
+                } else {
+                    val (chosenPkg, chosenLabel) = candidates[which - 1]
+                    prefs.setRedirectFor(app.packageName, chosenPkg)
+                    Toast.makeText(
+                        this,
+                        getString(R.string.redirect_set_format, app.label, chosenLabel),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                loadApps()
+            }
+            .show()
+    }
+
+    /** Panelden doğrudan gerçek uygulamayı aç (yönlendirme/PIN'i bu seferlik atla). */
+    private fun openRealApp(app: AppInfo) {
+        prefs.markUnlockedFor(app.packageName, durationMs = 8000L)
+        val launchIntent = packageManager.getLaunchIntentForPackage(app.packageName)
+        if (launchIntent != null) {
+            startActivity(launchIntent)
+        } else {
+            Toast.makeText(this, getString(R.string.target_app_not_found), Toast.LENGTH_SHORT).show()
+        }
     }
 
     /**
@@ -115,43 +181,5 @@ class DashboardActivity : AppCompatActivity() {
         }
         startActivity(intent)
         Toast.makeText(this, getString(R.string.clear_cache_instructions), Toast.LENGTH_SHORT).show()
-    }
-
-    private fun onDisguiseClicked(app: AppInfo) {
-        val currentTarget = prefs.getNotesDisguiseTarget()
-
-        if (app.hasNotesDisguise) {
-            // Bu uygulamadan simgeyi kaldır.
-            DisguiseManager.disableNotesDisguise(this)
-            Toast.makeText(this, getString(R.string.disguise_removed), Toast.LENGTH_SHORT).show()
-            adapter.refreshDisguiseFlags(null)
-            return
-        }
-
-        if (currentTarget != null) {
-            // Simge başka bir uygulamaya atanmış; kullanıcıya sor.
-            val currentLabel = runCatching {
-                packageManager.getApplicationLabel(packageManager.getApplicationInfo(currentTarget, 0))
-            }.getOrNull()?.toString() ?: currentTarget
-
-            AlertDialog.Builder(this)
-                .setMessage(getString(R.string.disguise_already_assigned_format, currentLabel))
-                .setPositiveButton(R.string.yes) { _, _ -> assignDisguise(app) }
-                .setNegativeButton(R.string.no, null)
-                .show()
-            return
-        }
-
-        assignDisguise(app)
-    }
-
-    private fun assignDisguise(app: AppInfo) {
-        DisguiseManager.enableNotesDisguise(this, app.packageName)
-        Toast.makeText(
-            this,
-            getString(R.string.disguise_assigned_format, app.label),
-            Toast.LENGTH_SHORT
-        ).show()
-        adapter.refreshDisguiseFlags(app.packageName)
     }
 }

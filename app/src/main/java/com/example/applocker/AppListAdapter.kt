@@ -8,7 +8,8 @@ import com.example.applocker.databinding.ItemAppBinding
 class AppListAdapter(
     private val apps: MutableList<AppInfo>,
     private val onToggle: (AppInfo, Boolean) -> Unit,
-    private val onDisguiseClick: (AppInfo) -> Unit,
+    private val onRedirectClick: (AppInfo) -> Unit,
+    private val onOpenRealClick: (AppInfo) -> Unit,
     private val onClearCacheClick: (AppInfo) -> Unit
 ) : RecyclerView.Adapter<AppListAdapter.AppViewHolder>() {
 
@@ -32,21 +33,16 @@ class AppListAdapter(
             onToggle(app, isChecked)
         }
 
-        holder.binding.btnDisguise.text = if (app.hasNotesDisguise) {
-            context.getString(R.string.btn_remove_disguise)
+        holder.binding.btnRedirect.text = if (app.redirectTargetLabel != null) {
+            context.getString(R.string.redirect_to_format, app.redirectTargetLabel)
         } else {
-            context.getString(R.string.btn_assign_disguise)
+            context.getString(R.string.redirect_none_set)
         }
-        holder.binding.btnDisguise.setOnClickListener { onDisguiseClick(app) }
+        holder.binding.btnRedirect.setOnClickListener { onRedirectClick(app) }
 
+        holder.binding.btnOpenReal.setOnClickListener { onOpenRealClick(app) }
         holder.binding.btnClearCache.setOnClickListener { onClearCacheClick(app) }
     }
 
     override fun getItemCount(): Int = apps.size
-
-    /** Not Defteri simgesi başka bir uygulamaya atandığında tüm liste güncellensin diye. */
-    fun refreshDisguiseFlags(assignedPackage: String?) {
-        apps.forEach { it.hasNotesDisguise = it.packageName == assignedPackage }
-        notifyDataSetChanged()
-    }
 }
