@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_locker_name">App Locker</string>
+    <string name="calculator_label">Calculator</string>
+
+    <string name="setup_title">İlk Kurulum</string>
+    <string name="setup_pin_hint">PIN (en az 4 hane, uygulama kilidi açmak için)</string>
+    <string name="setup_pin_confirm_hint">PIN tekrar</string>
+    <string name="setup_secret_hint">Gizli kod (hesap makinesinde yazıp panele girmek için)</string>
+    <string name="setup_save">Kaydet</string>
+    <string name="error_pin_too_short">PIN en az 4 haneli olmalı</string>
+    <string name="error_pin_mismatch">PIN\'ler eşleşmiyor</string>
+    <string name="error_secret_invalid">Gizli kod en az 3 haneli ve sayısal olmalı</string>
+    <string name="error_secret_equals_pin">Gizli kod, PIN ile aynı olamaz</string>
+    <string name="setup_complete">Kurulum tamamlandı</string>
+
+    <string name="dashboard_title">Kilitli Uygulamalar</string>
+    <string name="btn_accessibility">Kilit ekranını etkinleştir (Erişilebilirlik)</string>
+    <string name="accessibility_instructions">Listeden "App Locker" servisini bulup açın.</string>
+
+    <string name="locked_app_generic">bu uygulama</string>
+    <string name="locked_app_label_format">%1$s kilitli</string>
+    <string name="unlock_pin_hint">PIN gir</string>
+    <string name="btn_unlock">Aç</string>
+    <string name="btn_cancel">Vazgeç</string>
+    <string name="wrong_pin">Yanlış PIN</string>
+
+    <string name="notes_label">Not Defteri</string>
+    <string name="notes_title">Notlarım</string>
+    <string name="notes_hint">Not yaz…</string>
+    <string name="notes_save">Kaydet</string>
+    <string name="note_saved">Not kaydedildi</string>
+    <string name="target_app_not_found">Hedef uygulama bulunamadı</string>
+
+    <string name="btn_assign_disguise">Not Defteri simgesi ata</string>
+    <string name="btn_remove_disguise">Not Defteri simgesini kaldır</string>
+    <string name="disguise_assigned_format">\"%1$s\" artık Not Defteri simgesiyle açılıyor</string>
+    <string name="disguise_removed">Not Defteri simgesi kaldırıldı</string>
+    <string name="disguise_already_assigned_format">Not Defteri simgesi şu anda \"%1$s\" uygulamasına atanmış. Değiştirmek istiyor musun?</string>
+    <string name="yes">Evet</string>
+    <string name="no">Hayır</string>
+
+    <string name="btn_clear_cache">Önbelleği temizle</string>
+    <string name="btn_clear_own_cache">App Locker\'ın kendi önbelleğini temizle (otomatik)</string>
+    <string name="apps_section_title">Uygulamalar</string>
+    <string name="own_cache_cleared_format">Temizlendi (%1$s boşaltıldı)</string>
+    <string name="clear_cache_instructions">Depolama sayfasında \"Önbelleği temizle\"ye dokun</string>
+</resources>

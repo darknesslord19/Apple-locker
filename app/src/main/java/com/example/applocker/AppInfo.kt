@@ -1,0 +1,11 @@
+package com.example.applocker
+
+import android.graphics.drawable.Drawable
+
+data class AppInfo(
+    val packageName: String,
+    val label: String,
+    val icon: Drawable,
+    var locked: Boolean,
+    var hasNotesDisguise: Boolean = false
+)
