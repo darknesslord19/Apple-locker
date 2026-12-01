@@ -11,11 +11,29 @@ android {
         applicationId = "com.example.cachecleaner"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
+    }
+
+    // SABİT bir debug imzası: repoya gömülü debug.keystore kullanılıyor.
+    // Bunu yapmazsak, her CI derlemesi KENDİ geçici debug sertifikasını
+    // üretir ve telefonda önceki sürüm kuruluyken yeni APK'yı kurmaya
+    // çalıştığında Android, imza eşleşmediği için kurulumu SESSİZCE
+    // reddedebilir (sen hâlâ eski/bozuk sürümü kullanmaya devam edersin).
+    // Sabit imza sayesinde her build birbirinin üzerine düzgün kurulur.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -33,6 +51,7 @@ android {
 
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
 }
 

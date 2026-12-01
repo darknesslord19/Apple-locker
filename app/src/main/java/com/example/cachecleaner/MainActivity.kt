@@ -21,6 +21,8 @@ class MainActivity : AppCompatActivity(), CleanupQueue.Listener {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        binding.versionLabel.text = "v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})"
+
         binding.recyclerApps.layoutManager = LinearLayoutManager(this)
         loadApps()
 

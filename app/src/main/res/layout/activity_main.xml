@@ -192,4 +192,14 @@
         android:paddingHorizontal="12dp"
         android:paddingBottom="16dp" />
 
+    <TextView
+        android:id="@+id/versionLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingVertical="6dp"
+        android:textSize="10sp"
+        android:textColor="@color/text_secondary"
+        android:background="@color/surface" />
+
 </LinearLayout>
