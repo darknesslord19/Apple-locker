@@ -1,123 +1,96 @@
-# App Locker (hesap makinesi kılığında)
+# Cache Cleaner
 
-Bu proje, diğer uygulamaları kilitleyen ve kilitli bir uygulamaya basınca
-**senin seçtiğin başka bir uygulamayı doğrudan açan** bir **App Locker**'dır.
-Kendi simgesi gerçekten çalışan bir **hesap makinesi** olarak görünür; gizli
-bir sayısal kod girip "=" tuşuna basınca asıl locker paneli açılır.
+Yüklü uygulamaların önbelleğini temizlemek için bir Android uygulaması.
 
-> Not: Bu, başka bir uygulamanın APK'sını veya kendi ikonunu değiştirmez.
-> WhatsApp'ın simgesi ana ekranda hep aynı kalır; değişen, ona basınca
-> **arkada ne olduğudur** (Accessibility servisi üzerinden).
+## Android'in gerçek sınırı (dürüstçe baştan söyleyelim)
 
-## Yönlendirme sistemi (asıl özellik)
+Android, imzasız (sistem olmayan) bir uygulamanın **başka bir uygulamanın**
+önbelleğini kullanıcıya hiç sormadan, tamamen sessizce silmesine **izin
+vermez**. Bunu yapabilmek `CLEAR_APP_CACHE` gibi sistem-imzalı bir izin ya
+da root/kurumsal "Device Owner" gerektirir — normal bir telefonda, normal
+bir kullanıcı olarak kurulu bir uygulama için bu mümkün değildir.
 
-Dashboard'da her uygulamanın yanında bir **"Yönlendirme: ..."** butonu var.
-Buna basıp, o uygulamanın simgesine basıldığında **yerine hangi uygulamanın
-açılacağını** cihazdaki yüklü uygulamalar arasından seçersin.
+Bu uygulama, bu sınır içinde kalarak **en pratik iki yolu** sunar:
 
-Örnek: WhatsApp'ı kilitle, yönlendirme hedefi olarak **gerçek Not Defteri**
-uygulamasını seç.
-
-- Ana ekranda WhatsApp'ın simgesi olduğu gibi durur (ikinci bir ikon
-  **eklenmez**).
-- Birisi WhatsApp'a bastığında, `AppLockAccessibilityService` bunu anında
-  yakalar ve **PIN falan sormadan, doğrudan** Not Defteri'ni açar. Kullanıcı
-  WhatsApp'a bastığını sanır ama karşısına Not Defteri çıkar.
-- Sen WhatsApp'ı gerçekten kullanmak istediğinde: hesap makinesine gizli
-  kodu yazıp panele gir, WhatsApp satırındaki **"Gerçek uygulamayı aç"**
-  butonuna bas — bu, yönlendirmeyi birkaç saniyeliğine atlayıp gerçek
-  WhatsApp'ı açar.
-- Yönlendirme atamazsan (seçimi "Yönlendirme yok" bırakırsan), o uygulama
-  eskisi gibi **PIN ekranı** ile korunur (`LockScreenActivity`).
-- Bir uygulamaya istediğin zaman farklı bir yönlendirme hedefi atayabilir ya
-  da tamamen kaldırabilirsin.
+1. **Kendi önbelleği** → tam otomatik, anında, sessizce silinir (kendi
+   `cacheDir`'imiz, kendi uygulamamız olduğu için Android'in izin verdiği
+   tek otomatik senaryo budur).
+2. **Diğer uygulamalar** → iki seçenek:
+   - **Tek tek, elle** (her zaman %100 çalışır): her uygulamanın yanındaki
+     "Temizle" butonu, o uygulamanın Ayarlar > Depolama sayfasını açar; sen
+     orada tek dokunuşla "Önbelleği temizle"ye basarsın.
+   - **"Hepsini Otomatik Temizle"** (best-effort): Erişilebilirlik servisi,
+     işaretlediğin her uygulamanın Depolama sayfasını kendisi sırayla açar
+     ve ekrandaki "Önbelleği temizle" düğmesini **kendisi bulup tıklar** —
+     bu sayede sen hiçbir şeye dokunmadan liste baştan sona otomatik
+     ilerler. **Ama bu, telefonun Android sürümüne ve marka arayüzüne
+     (Samsung/Xiaomi/Pixel vb. farklı "Ayarlar" tasarımları) göre bazı
+     uygulamalarda düğmeyi bulamayıp o uygulamayı atlayabilir** — garanti
+     %100 değildir, çünkü Android bunun için resmi bir API sunmuyor; bu
+     özellik ekranı "senin yerine okuyup tıklayan" bir otomasyon katmanıdır.
 
 ## Nasıl çalışır?
 
-1. **MainActivity (hesap makinesi)** – Launcher'da görünen tek ikon. Gerçek
-   bir hesap makinesi gibi çalışır (`CalculatorEngine.kt`). Kullanıcı sadece
-   rakamlardan oluşan gizli kodu yazıp `=` tuşuna basarsa, bu bir hesaplama
-   olarak değil, panele giriş denemesi olarak değerlendirilir.
-2. **SetupActivity** – İlk açılışta PIN (panelden "gerçek uygulamayı aç"
-   veya yönlendirmesiz uygulamaları PIN ile açmak için) ve gizli kod
-   (panele girmek için) belirlenir. İkisi birbirinden farklı olmalıdır.
-3. **DashboardActivity** – Cihazdaki yüklü uygulamaları listeler; her biri
-   için kilit switch'i, yönlendirme hedefi seçimi, "gerçek uygulamayı aç" ve
-   önbellek kısayolu sunar. Ayrıca Erişilebilirlik ayarlarına yönlendiren
-   bir buton içerir.
-4. **AppLockAccessibilityService** – Kullanıcı manuel olarak
-   etkinleştirdiğinde, ön planda hangi uygulamanın açık olduğunu izler.
-   Kilitli bir uygulama açılırsa: yönlendirme hedefi varsa doğrudan onu
-   açar; yoksa `LockScreenActivity` ile PIN sorar.
-5. **LockScreenActivity** – (Yönlendirme atanmamış uygulamalar için) tam
-   ekran PIN sorar. Doğruysa hedef uygulama açılır.
-6. **PrefsManager** – PIN ve gizli kod düz metin olarak hiçbir zaman
-   saklanmaz; rastgele salt + SHA-256 ile hash'lenir ve
-   `EncryptedSharedPreferences` (AES-256) içinde tutulur. Yönlendirme
-   haritası (`hangi uygulama -> hangi uygulamaya`) da aynı şifreli depoda
-   tutulur.
+1. **MainActivity** – Yüklü uygulamaları listeler. Her satırda: ikon, isim,
+   (izin verilmişse) önbellek boyutu, işaretleme kutusu, "Temizle" butonu.
+2. **CacheScanner** – `StorageStatsManager` ile uygulama başına önbellek
+   boyutunu okur. Bunun için `PACKAGE_USAGE_STATS` özel izni gerekir
+   (Ayarlar > Özel uygulama erişimi > Kullanım verilerine erişim'den elle
+   verilir). İzin yoksa boyutlar "—" gösterilir ama her şey diğer türlü
+   çalışmaya devam eder.
+3. **CleanupQueue** – "Hepsini Otomatik Temizle" sırasında hangi
+   uygulamaların sırada olduğunu tutan, Activity ile Accessibility
+   servisinin ORTAK gördüğü tek durum deposu.
+4. **CacheClearAccessibilityService** – Kullanıcı Ayarlar >
+   Erişilebilirlik'ten elle açtıktan sonra çalışır. Kuyruktaki her
+   uygulamanın Depolama ekranını sırayla açar, ekrandaki düğümleri tarayıp
+   metninde "cache"/"önbellek" geçen **tıklanabilir** bir düğme bulursa
+   tıklar, sonra sıradakine geçer. Bilerek SADECE "önbellek" ile ilgili
+   düğmelere dokunur; "Depolamayı temizle" (tüm uygulama verisini silen,
+   çok daha yıkıcı) düğmesine asla dokunmaz.
 
 ## Derleme
 
 ### A) Android Studio ile
-1. Android Studio'yu aç → **Open** → bu klasörü (`AppLocker/`) seç.
-2. Gradle senkronizasyonunun bitmesini bekle (ilk seferinde internet
-   gerektirir, bağımlılıkları indirir).
-3. Bir cihaz/emülatör seç → **Run ▶**.
+1. Android Studio'yu aç → **Open** → bu klasörü seç.
+2. Gradle senkronizasyonu bitsin (internet gerektirir).
+3. Cihaz/emülatör seç → **Run ▶**.
 
-### B) GitHub Actions ile otomatik APK (kurulum gerekmez)
-Bu repo'da `.github/workflows/build.yml` var. `main`/`master` dalına her
-push'ta GitHub'ın kendi sunucuları:
-1. Gerekli Android SDK paketlerini kurar,
-2. `gradle assembleDebug` ile APK'yı derler,
-3. APK'yı hem **Actions → Artifacts** altına hem de otomatik bir
-   **GitHub Release**'e ekler (`build-<numara>` etiketiyle).
+### B) GitHub Actions ile otomatik APK
+`.github/workflows/build.yml`, `main`/`master`'a her push'ta APK'yı derler
+ve hem **Actions → Artifacts** altına hem de otomatik bir **GitHub
+Release**'e (`build-<numara>`) ekler.
 
-Derlenen APK'yı indirmek için: repo → **Releases** sekmesi → en üstteki
-"App Locker build #N" → `app-debug.apk`.
+> Bu bir *debug* APK'dır; telefonuna kurarken "Bilinmeyen kaynaklar"a izin
+> vermen gerekecek.
 
-> Not: Bu bir *debug* APK'dır (imzasız/debug anahtarıyla), yani cihazına
-> "Bilinmeyen kaynaklar"a izin vererek elle kurman gerekir.
+## Kullanım
 
-## Kurulumdan sonra kullanım
+1. Uygulamayı aç.
+2. (İsteğe bağlı ama önerilir) **"Kullanım erişimi izni ver"** → açılan
+   ekrandan Cache Cleaner'ı bul, izni aç. Bu sayede listede her uygulamanın
+   gerçek önbellek boyutunu görürsün.
+3. **"Erişilebilirlik servisini aç"** → açılan ekrandan "Cache Cleaner"
+   servisini bul, aç. Bu, "Hepsini Otomatik Temizle" için şart.
+4. Listede temizlemek istemediğin uygulamaların işaretini kaldır (hepsi
+   başta işaretli gelir).
+5. **"İşaretli uygulamaların hepsini otomatik temizle"** butonuna bas →
+   arkana yaslan, uygulama sırayla her birinin Depolama ekranını açıp
+   önbelleği temizlemeyi dener; üstte ilerleme durumu görünür.
+6. Herhangi bir uygulamayı tek başına temizlemek istersen, o satırdaki
+   **"Temizle"** butonuna bas (seni direkt o uygulamanın Depolama
+   sayfasına götürür, sen "Önbelleği temizle"ye basarsın).
+7. **"Kendi önbelleğimi temizle"** her zaman tam otomatik ve anında
+   çalışır.
 
-1. Uygulamayı ilk açtığında (hesap makinesi ekranında) herhangi bir rakam
-   dizisi yazıp `=` tuşuna basmak seni **Kurulum** ekranına götürür.
-2. PIN ve gizli kodu belirle, kaydet.
-3. **Kilitli Uygulamalar** ekranında:
-   - kilitlemek istediğin uygulamaları aç (switch),
-   - istersen her biri için bir **yönlendirme hedefi** seç.
-4. **"Kilit ekranını etkinleştir"** butonuna bas → açılan Erişilebilirlik
-   ayarlarında "App Locker" servisini bul ve elle aç (Android, bu iznin
-   kötüye kullanımını önlemek için bunu programatik olarak açmana izin
-   vermez — kullanıcı onayı şarttır).
-5. Artık kilitli bir uygulamaya basıldığında: yönlendirme varsa doğrudan o
-   uygulama açılır; yoksa PIN ekranı çıkar.
-6. Gerçek uygulamayı kullanmak için: hesap makinesi → gizli kod → panel →
-   ilgili satırda **"Gerçek uygulamayı aç"**.
+## Güvenlik / gizlilik notları
 
-## Önbellek temizleme
-
-Android, imzasız (sistem olmayan) bir uygulamanın **başka** bir uygulamanın
-önbelleğini kullanıcıya sormadan/otomatik silmesine izin vermez
-(`CLEAR_APP_CACHE` sistem-imzalı bir izindir; aksi root veya kurumsal
-"Device Owner" provisioning gerektirir). Bu yüzden Dashboard'da iki ayrı
-buton var:
-
-- **Her uygulama satırında "Önbelleği temizle"** → o uygulamanın
-  Ayarlar > Depolama sayfasını açar; sen orada tek dokunuşla temizlersin.
-  Gerçek anlamda tam otomatik değildir (Android buna izin vermiyor) ama en
-  hızlı yasal yoldur.
-- **"App Locker'ın kendi önbelleğini temizle (otomatik)"** → gerçekten tam
-  otomatik çalışır; kendi `cacheDir`'ini anında siler.
-
-## Güvenlik notları
-
-- PIN/gizli kod salt+SHA-256 ile hash'lenir, düz metin hiçbir yerde
-  tutulmaz.
-- Erişilebilirlik servisi `canRetrieveWindowContent="false"` ile
-  tanımlıdır; yalnızca ön plandaki paket adını okur, ekran içeriğini
-  okumaz.
-- Bu proje eğitim/kişisel kullanım amaçlı bir iskelettir; gerçek bir
-  "banka seviyesi" güvenlik ürünü değildir (ör. biyometrik kilit, brute
-  force koruması gibi ek katmanlar eklenebilir).
+- Hiçbir veri cihaz dışına gönderilmez; her şey yerelde çalışır.
+- Erişilebilirlik servisi sadece kuyruk aktifken (sen "Hepsini Otomatik
+  Temizle"ye bastığında) iş yapar; başka zaman hiçbir şeye müdahale etmez.
+- Servis bilerek yalnızca "önbellek" ile ilgili düğmelere dokunur; bir
+  uygulamanın verilerini/ayarlarını/hesaplarını etkileyen başka hiçbir
+  düğmeye asla basmaz.
+- Google Play politikası, Erişilebilirlik servislerinin bu şekilde genel
+  otomasyon için kullanılmasını kısıtlayabilir; bu proje kişisel/sideload
+  kullanım için tasarlanmıştır, Play Store'a yüklemeyi hedeflemez.
