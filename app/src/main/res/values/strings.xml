@@ -25,4 +25,15 @@
     <string name="target_app_not_found">Uygulama bulunamadı</string>
     <string name="error_loading_apps">Uygulama listesi okunurken bir sorun oldu, tekrar deneniyor</string>
     <string name="error_generic">Bir sorun oluştu</string>
+
+    <string name="status_usage_granted">✓ Kullanım erişimi: verildi</string>
+    <string name="status_usage_denied">✗ Kullanım erişimi: verilmedi</string>
+    <string name="status_accessibility_granted">✓ Erişilebilirlik servisi: açık</string>
+    <string name="status_accessibility_denied">✗ Erişilebilirlik servisi: kapalı</string>
+
+    <string name="btn_xiaomi_help">Xiaomi/MIUI telefonlarda ek izinler gerekir — dokun</string>
+    <string name="xiaomi_dialog_title">Xiaomi (MIUI) için ek ayarlar</string>
+    <string name="xiaomi_dialog_message">MIUI, arka planda çalışan uygulamaları ve bildirim/pop-up pencerelerini varsayılan olarak kısıtlar. Bu yüzden izin verdiğinde bile hiçbir şey olmuyormuş gibi görünebilir.\n\nŞimdi açılacak ekranda (veya Ayarlar &gt; Uygulamalar &gt; Uygulamaları yönet &gt; Cache Cleaner içinde) şunları AÇIK yapın:\n\n1. Otomatik başlatma (Autostart)\n2. İzinler &gt; Diğer izinler &gt; "Arka planda çalışırken açılır pencere göster"\n3. Pil tasarrufu &gt; Kısıtlama yok (No restrictions)\n\nBu ayarlar olmadan Toast mesajları ve Erişilebilirlik servisi MIUI tarafından sessizce engellenebilir.</string>
+    <string name="xiaomi_dialog_open">Uygulama ayarlarını aç</string>
+    <string name="xiaomi_dialog_close">Anladım</string>
 </resources>

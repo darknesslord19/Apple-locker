@@ -1,15 +1,17 @@
 package com.example.cachecleaner
 
+import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.text.TextUtils
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.cachecleaner.databinding.ActivityMainBinding
+import com.google.android.material.snackbar.Snackbar
 
 class MainActivity : AppCompatActivity(), CleanupQueue.Listener {
 
@@ -29,21 +31,97 @@ class MainActivity : AppCompatActivity(), CleanupQueue.Listener {
         binding.btnClearOwnCache.setOnClickListener { clearOwnCache() }
         binding.btnUsageAccess.setOnClickListener {
             startActivity(CacheScanner.usageAccessSettingsIntent())
-            Toast.makeText(this, getString(R.string.usage_access_hint), Toast.LENGTH_LONG).show()
+            showMessage(getString(R.string.usage_access_hint))
         }
         binding.btnAccessibility.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            Toast.makeText(this, getString(R.string.accessibility_instructions), Toast.LENGTH_LONG).show()
+            showMessage(getString(R.string.accessibility_instructions))
         }
         binding.btnCleanAll.setOnClickListener { startCleanAll() }
+        binding.btnXiaomiHelp.setOnClickListener { showXiaomiHelpDialog() }
 
         CleanupQueue.listener = this
     }
 
     override fun onResume() {
         super.onResume()
+        refreshStatus()
         if (CleanupQueue.isActive) {
             showProgress(CleanupQueue.currentTarget)
+        }
+    }
+
+    /**
+     * Toast, bazı OEM'lerde (özellikle MIUI) "arka planda açılır pencere" izni
+     * kapalıyken sessizce hiç gösterilmez. Snackbar uygulamanın kendi
+     * pencere hiyerarşisi içinde çizildiği için bu kısıtlamadan etkilenmez,
+     * bu yüzden kullanıcı geri bildirimi için Toast yerine bunu kullanıyoruz.
+     */
+    private fun showMessage(text: String, long: Boolean = true) {
+        try {
+            Snackbar.make(
+                binding.rootLayout,
+                text,
+                if (long) Snackbar.LENGTH_LONG else Snackbar.LENGTH_SHORT
+            ).show()
+        } catch (e: Exception) {
+            // Snackbar gösterilemese bile uygulama akışı kesilmesin
+        }
+    }
+
+    private fun refreshStatus() {
+        try {
+            val usageOk = CacheScanner.hasUsageAccess(this)
+            val accessibilityOk = isAccessibilityServiceEnabled()
+            binding.statusText.text = buildString {
+                append(if (usageOk) getString(R.string.status_usage_granted) else getString(R.string.status_usage_denied))
+                append("\n")
+                append(if (accessibilityOk) getString(R.string.status_accessibility_granted) else getString(R.string.status_accessibility_denied))
+            }
+        } catch (e: Exception) {
+            // durum metni opsiyonel bir yardımcı; hata olursa sessizce geç
+        }
+    }
+
+    private fun showXiaomiHelpDialog() {
+        try {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.xiaomi_dialog_title)
+                .setMessage(R.string.xiaomi_dialog_message)
+                .setPositiveButton(R.string.xiaomi_dialog_open) { _, _ -> openXiaomiAppSettings() }
+                .setNegativeButton(R.string.xiaomi_dialog_close, null)
+                .show()
+        } catch (e: Exception) {
+            // dialog açılamazsa doğrudan ayarlara gitmeyi dene
+            openXiaomiAppSettings()
+        }
+    }
+
+    private fun openXiaomiAppSettings() {
+        // Önce MIUI'ye özgü "izinleri yönet" ekranını açmayı dene; yoksa standart
+        // uygulama detayları ekranına düş.
+        val miuiIntent = Intent("miui.intent.action.APP_PERM_EDITOR").apply {
+            setClassName(
+                "com.miui.securitycenter",
+                "com.miui.permcenter.permissions.PermissionsEditorActivity"
+            )
+            putExtra("extra_pkgname", packageName)
+        }
+        try {
+            startActivity(miuiIntent)
+            return
+        } catch (e: ActivityNotFoundException) {
+            // bu cihazda/MIUI sürümünde yok, standart ekrana düş
+        } catch (e: Exception) {
+            // beklenmeyen bir hata, yine standart ekrana düş
+        }
+        try {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", packageName, null)
+            }
+            startActivity(intent)
+        } catch (e: Exception) {
+            showMessage(getString(R.string.error_generic))
         }
     }
 
@@ -56,7 +134,7 @@ class MainActivity : AppCompatActivity(), CleanupQueue.Listener {
         val apps = try {
             CacheScanner.getAppCacheInfos(this).toMutableList()
         } catch (e: Exception) {
-            Toast.makeText(this, getString(R.string.error_loading_apps), Toast.LENGTH_LONG).show()
+            showMessage(getString(R.string.error_loading_apps))
             mutableListOf()
         }
         adapter = AppCacheAdapter(
@@ -72,13 +150,9 @@ class MainActivity : AppCompatActivity(), CleanupQueue.Listener {
             val sizeBefore = folderSize(cacheDir) + folderSize(externalCacheDir)
             cacheDir.deleteRecursively()
             externalCacheDir?.deleteRecursively()
-            Toast.makeText(
-                this,
-                getString(R.string.own_cache_cleared_format, CacheScanner.formatBytes(sizeBefore)),
-                Toast.LENGTH_SHORT
-            ).show()
+            showMessage(getString(R.string.own_cache_cleared_format, CacheScanner.formatBytes(sizeBefore)), long = false)
         } catch (e: Exception) {
-            Toast.makeText(this, getString(R.string.error_generic), Toast.LENGTH_SHORT).show()
+            showMessage(getString(R.string.error_generic), long = false)
         }
     }
 
@@ -94,7 +168,7 @@ class MainActivity : AppCompatActivity(), CleanupQueue.Listener {
             }
             startActivity(intent)
         } catch (e: Exception) {
-            Toast.makeText(this, getString(R.string.error_generic), Toast.LENGTH_SHORT).show()
+            showMessage(getString(R.string.error_generic), long = false)
         }
     }
 
@@ -102,20 +176,20 @@ class MainActivity : AppCompatActivity(), CleanupQueue.Listener {
         if (!::adapter.isInitialized) return
         try {
             if (!isAccessibilityServiceEnabled()) {
-                Toast.makeText(this, getString(R.string.accessibility_not_enabled), Toast.LENGTH_LONG).show()
+                showMessage(getString(R.string.accessibility_not_enabled))
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 return
             }
 
             val selectedPackages = adapter.getApps().filter { it.selected }.map { it.packageName }
             if (selectedPackages.isEmpty()) {
-                Toast.makeText(this, getString(R.string.no_apps_selected), Toast.LENGTH_SHORT).show()
+                showMessage(getString(R.string.no_apps_selected), long = false)
                 return
             }
 
             CleanupQueue.start(this, selectedPackages)
         } catch (e: Exception) {
-            Toast.makeText(this, getString(R.string.error_generic), Toast.LENGTH_SHORT).show()
+            showMessage(getString(R.string.error_generic), long = false)
         }
     }
 
@@ -144,7 +218,7 @@ class MainActivity : AppCompatActivity(), CleanupQueue.Listener {
     override fun onFinished() {
         runOnUiThread {
             binding.progressText.visibility = android.view.View.GONE
-            Toast.makeText(this, getString(R.string.cleaning_finished), Toast.LENGTH_SHORT).show()
+            showMessage(getString(R.string.cleaning_finished), long = false)
             loadApps() // boyutları tazele
         }
     }
